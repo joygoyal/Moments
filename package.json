@@ -1,0 +1,25 @@
+{
+  "name": "our-diary",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node tests/edit.mjs && node tests/render.mjs && node tests/postgres.mjs && node tests/pages.mjs && node tests/accounts-pg.mjs"
+  },
+  "dependencies": {
+    "@fontsource/caveat": "^5.2.0",
+    "@fontsource/great-vibes": "^5.2.0",
+    "pg": "8.23.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "vite": "^7.2.0"
+  },
+  "engines": {
+    "node": ">=24.14.0 <25"
+  }
+}

@@ -1,0 +1,38 @@
+.account-shell{min-height:100svh;padding:26px 16px;background:linear-gradient(110deg,#1b211b60,#1a201b8c);overflow:auto}
+.account-card{width:min(100%,420px);max-width:420px;position:relative;background:#f6efdc url(/grain.svg);color:#2c4136;border:1px solid #c9ad78;outline:5px solid #2d4b3d;border-radius:5px;padding:28px 30px;box-shadow:0 20px 50px #1b130ca0;font:15px/1.45 Georgia,serif}
+.account-card:before{content:'';position:absolute;inset:7px;border:1px solid #b9a17050;pointer-events:none;border-radius:2px}
+.account-symbol{display:flex;justify-content:center;color:#8a7852;margin:-4px 0 6px}
+.account-symbol svg{width:115px;height:43px}
+.account-card h1{font:38px/1.15 'Great Vibes',cursive;font-weight:400;text-align:center;margin:2px 0 8px;color:#24483d}
+.account-intro{text-align:center;margin:0 0 22px;color:#6b6556;font-size:15px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid #bbab88}
+.auth-tabs button{flex:1;padding:9px 3px;font-size:15px;color:#695c45;border-bottom:2px solid transparent}
+.auth-tabs button[aria-pressed=true]{color:#24483d;border-color:#24483d;font-weight:700}
+.account-card form{display:grid;gap:15px}
+.account-card label{display:block;font-size:14px;font-weight:700}
+.account-card input{width:100%;min-width:0;min-height:45px;border:1px solid #c4b69a;border-radius:4px;background:#fffcf3;padding:11px 12px;color:#293e33;font:16px Georgia,serif;margin-top:5px}
+.account-card input:focus{outline:2px solid #55765e;outline-offset:2px}
+.password-row{display:flex;align-items:center;gap:6px;position:relative}
+.password-row input{padding-right:62px}
+.password-row button{position:absolute;right:9px;top:15px;color:#52654f;font-size:13px}
+.account-primary,.account-secondary{min-height:45px;width:100%;padding:10px 14px;border-radius:4px;font-weight:bold;cursor:pointer}
+.account-primary{background:#24483d;color:#fff6dc;border:1px solid #24483d;box-shadow:0 2px 4px #2a35232d}
+.account-primary:hover{background:#34594a}
+.account-secondary{border:1px solid #8f9c82;color:#24483d;background:#e6e8db}
+.account-primary:disabled,.account-secondary:disabled{opacity:.6;cursor:wait}
+.account-error{font-size:14px;color:#8d343c;background:#f5ddd9;padding:10px;border-radius:4px;margin:2px 0}
+.account-top{display:flex;justify-content:space-between;color:#5e6c58;font-size:12px;margin-bottom:15px}
+.account-top button,.account-link{color:#345549;text-decoration:underline;text-underline-offset:3px}
+.account-link{display:block;margin:16px auto 0}
+.invite-box{border:1px dashed #aa9a73;padding:14px;margin-bottom:14px}
+.invite-box p,.account-hint{font-size:12px;color:#706a5c;margin:8px 0 0;line-height:1.5}
+.invite-box button{margin-top:10px}
+.join-form{border-top:1px solid #c9bca3;margin-top:20px;padding-top:18px}
+.home-actions{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:92vw}
+.home-actions button{font:14px Georgia;padding:10px 13px;color:#fff3dc;background:#1e352de8;border-radius:5px}
+.diary-name{max-width:85%;text-align:center;overflow-wrap:anywhere;line-height:1.5;letter-spacing:.12em}
+.diary-heading{max-width:66%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.app-notice{position:fixed;top:0;left:0;right:0;background:#f5ddd9;color:#8d343c;padding:10px;z-index:50;text-align:center}
+@media(max-width:450px){.account-card{padding:24px 22px}.account-card h1{font-size:34px}.home-actions button{font-size:12px}}
+
+.snap span{overflow:hidden;text-overflow:ellipsis}.writing footer{overflow-wrap:anywhere}

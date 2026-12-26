@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict'
+import {pagesFor,pageContains,isShortMemory} from '../src/pages.js'
+const date='2026-12-26'
+const note=(entry,noteText)=>({src:entry,entry,date,note:true,noteText})
+const photo=(entry,id,dateValue=date)=>({entry,src:entry+'-'+id,photo:id,date:dateValue})
+const small=note('a','lovely day'),large=note('b','A memory worth writing down. '.repeat(12)),single=note('c','No photo today')
+const a=photo('a','1'),b=photo('a','2'),c=photo('b','1')
+assert.equal(isShortMemory(small.noteText),true)
+assert.equal(isShortMemory(large.noteText),false)
+assert.equal(isShortMemory('1\n2\n3\n4\n5\n6'),false)
+let pages=pagesFor([small,a,b,large,c,single])
+assert.equal(pages[0].length,2)
+assert.equal(pages[0][0].noteItem,small)
+assert.equal(pages[0][1].noteItem,undefined)
+assert.equal(pageContains(pages[0],small),true)
+assert.equal(pages[1][0].coverPhoto,c)
+assert.equal(pages[2][0],c)
+assert.equal(pages[3][0],single)
+assert.equal(pages.filter(p=>p.some(i=>i.noteItem===small)).length,1)
+pages=pagesFor([a,photo('d','1'),photo('e','1'),photo('f','1','2026-12-27')])
+assert.deepEqual(pages.map(p=>p.length),[2,1,1])
+assert.equal(pagesFor([note('x',undefined),photo('x','1')])[0][0].coverPhoto.photo,'1')
+console.log('PASS: short note pairing, clipped long note, note-only, date grouping, max two photos, navigation')

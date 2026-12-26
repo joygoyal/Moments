@@ -1,0 +1,26 @@
+# Our Diary — shared scrapbook
+A two-person private diary with vintage page folding, photos, handwriting notes, optional decorations, persistent storage and separate sign-in accounts.
+
+## Deploy independently on Render
+This archive is a fresh, standalone project. It contains no personal photos, memories, accounts, passwords, or migration code. Do not replace another diary installation with it.
+
+1. Create a new GitHub repository, for example `our-diary`. Extract the archive so package.json is at the repository root, then commit and push. Keep the repository private if you prefer; the deployed web app can still be public.
+2. Create a new Neon project and PostgreSQL database dedicated exclusively to Our Diary. Copy its connection string. Do not reuse another application's database or credentials.
+3. Create a new Render Node Web Service linked to the new repository (or use the included render.yaml as a Blueprint).
+4. Build command: `npm ci --include=dev && npm run build`. Start command: `npm start`. Health check: `/healthz`. Node 24.x is specified in package.json and render.yaml.
+5. Set the Render environment variable `DATABASE_URL` to the new Neon connection string; never commit it. No other application-specific secrets or initial accounts are required.
+6. Deploy. Startup creates the independent `our_diary_*` tables automatically. Open the new service URL and create the first user account. There are no seeded accounts or diary entries.
+
+## New users
+- Create an account with display name, username and password (minimum 8 characters). Longer unique passwords are recommended.
+- Choose Create invitation and share the private link with one person.
+- The recipient creates an account or signs in and explicitly accepts. New links invalidate old ones; a link is single use and expires after 7 days.
+- Once both accounts join, either may set the shared diary name. Either may rename it later.
+- Every new pair has a separate storage namespace. Signatures are set by the server. Only the author can edit a note/photo entry in the first five minutes. Either member can decorate existing pages any time.
+- One diary per account in this release. Create an account and accept an invite before creating your own invite. Invitations are manually shared, not emailed.
+
+## Local development
+Node 24.x, npm ci --include=dev, npm run build, npm test, npm start. Open http://127.0.0.1:3000. Local SQLite databases are in data/ with project-specific filenames. Production refuses local SQLite on Render.
+
+## Before a broad public launch
+This is a small beta, not an audited production service. No email verification/password recovery, diary exit/transfer, account deletion, automated backups, abuse reporting or storage quota yet. Add those and have authentication/authorization independently reviewed before widespread promotion. Sessions and invitations are hashed, passwords salted and hashed, cookies HttpOnly/SameSite and Secure on Render, POST requests origin checked. Data uses server-side access control, not end-to-end encryption. Rate limiting is in-process, so add durable per-account/per-IP abuse limits for wider scale. The free Render and Neon tiers have limited storage, transfer and availability; photo uploads can consume that budget. Monitor usage, limit access initially and prepare backup/export procedures.
