@@ -1,3 +1,5 @@
+import {hearts} from './hearts.js'
+import {collection,unlocked} from './collection.js'
 const windowMs=300000
 const locked=()=>json({error:'The five-minute window has closed. This entry is locked.'},403)
 const editable=(meta,user)=>meta?.owner===user&&Date.now()<Number(meta.published)+windowMs
@@ -15,6 +17,7 @@ export default {async fetch(req,env){
  const user=env.user
  if(!user)return json({error:'Sign in to use the diary.'},401)
  const bucket=env.BUCKET
+ if(path==='/api/heart')return hearts(req,bucket,user,env.partner,env.signature||user,json)
  if(path==='/api/decor'){
    if(req.method==='GET'){
     const rows=[]
@@ -42,7 +45,11 @@ export default {async fetch(req,env){
     if(!obj)return json({error:'This memory does not exist.'},404)
    }
    if(remove){await bucket.delete(key);return json({ok:true})}
-   if(typeof page!=='string'||!/^[-a-zA-Z0-9./_]{1,140}$/.test(page)||![x,y].every(n=>Number.isFinite(n)&&n>=0&&n<=100)||!Number.isInteger(kind)||kind<0||kind>7)return json({},400)
+   if(typeof page!=='string'||!/^[-a-zA-Z0-9./_]{1,140}$/.test(page)||![x,y].every(n=>Number.isFinite(n)&&n>=0&&n<=100)||!Number.isInteger(kind)||kind<0||kind>=collection.length)return json({},400)
+   if(kind>=8){
+    const entries=await bucket.list({prefix:'entries/'})
+    if(kind>=unlocked(entries.objects.length))return json({error:'This decoration has not unlocked yet.'},403)
+   }
    const data=JSON.stringify({id,page,x,y,kind})
    await bucket.put(key,data,{customMetadata:{data}})
    return json({ok:true})

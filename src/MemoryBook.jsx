@@ -1,6 +1,7 @@
 import {track} from "./fold"
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import './book.css'
+import Thought from './Thought'
 import {Decor,useDecor,Tray,Layer} from './Decor'
 
 function Bloom({tint}){
@@ -313,7 +314,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
  const forward=flip?.to>pos
  return <Decor.Provider value={decor}><dialog className={'scrap-dialog'+(single?' portrait':'')+(reduce?" calm":"")+(decor.active?" decorating":"")+(closing.current?" closing":"")} ref={ref} aria-label={diary.name} onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{if(zoom||adding)return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(pos+(e.key==='ArrowLeft'?-step:step))}}} onClick={e=>{if(e.target===ref.current)close()}}>
  {adding?<Upload account={account} editing={Array.isArray(adding)?adding:null} back={()=>setAdding(false)} done={finish}/>:<>
- <div className="scrap-top"><button className="latest" disabled={!!flip||intro||!extra.length} onClick={()=>{const i=pages.findIndex(page=>pageContains(page,extra.at(-1)));if(i>=0&&i-i%step!==pos)go(i-i%step)}}>Latest</button><span className="diary-heading">{diary.name}</span><button aria-label="Close memory book" onClick={close}>×</button></div>
+ <div className="scrap-top"><button className="latest" disabled={!!flip||intro||!extra.length} onClick={()=>{const i=pages.findIndex(page=>pageContains(page,extra.at(-1)));if(i>=0&&i-i%step!==pos)go(i-i%step)}}>Latest</button><span className="diary-heading">{diary.name}</span><Thought compact/><button aria-label="Close memory book" onClick={close}>×</button></div>
  <div className={'journal'+(intro?' opening-book':'')+(flip?' turning':'')} onPointerDown={down} onPointerMove={move} onPointerUp={e=>up(e)} onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)} onPointerLeave={e=>{if(drag.current&&!drag.current.dir)drag.current=null}} onClickCapture={e=>{if(flip||intro||(block.current&&!e.target.closest(".editEntry")&&e.detail)){e.stopPropagation();block.current=false}}}>
   <div className={'sheets '+(single?'one':forward?'advance':'retreat')}>
    {!single&&leaf(flip&&!forward?flip.to:pos,'left')}
@@ -327,7 +328,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
   <div className="coils" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i}/>)}</div>
  </div>
  <nav className="scrap-nav" aria-label="Memory pages"><button onClick={()=>go(pos-step)} disabled={pos===0||!!flip||intro}>Previous</button><span aria-live="polite">{Math.floor(pos/step)+1} / {last/step+1}</span><button onClick={()=>go(pos+step)} disabled={pos>=last||!!flip||intro}>Next</button><button disabled={intro||!!flip} onClick={()=>decor.toggle(!decor.active)}>{decor.active?"Done":"Decorate"}</button><button onClick={()=>{decor.toggle(false);setAdding(true)}} disabled={!!flip||intro}>+ New entry</button></nav>
- {decor.active&&<Tray d={decor}/>}
+ {decor.active&&<Tray d={decor} count={new Set(extra.map(item=>item.entry)).size}/>}
  {zoom&&<button className="photoView" onClick={close} aria-label="Back to scrapbook" autoFocus><img ref={view} src={zoom.src} alt={zoom.alt}/><span>×</span></button>}
  {error&&<div className="scrap-error">Diary offline. Retrying…</div>}
  </>}

@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import '@fontsource/caveat/latin-500.css'
 import '@fontsource/caveat/latin-700.css'
 import '@fontsource/great-vibes/latin-400.css'
+import Thought from './Thought'
 import MemoryBook from './MemoryBook'
 import './desk.css'
 import './account.css'
@@ -83,6 +84,7 @@ function Home({state,logout,rename}){
  const [open,setOpen]=useState(false),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
  const {diary,account}=state
  return <main>
+ {!open&&<Thought/>}
  {!open&&<div className="home-actions"><button onClick={rename}>Rename diary</button><button onClick={logout}>Sign out · {account.name}</button></div>}
  <button style={{visibility:open?'hidden':'visible'}} className="closed" onClick={()=>setOpen(true)} aria-label={'Open '+diary.name}>
  <span className="tail"/><span className="linen"><span className="frame">

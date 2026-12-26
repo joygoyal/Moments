@@ -100,7 +100,7 @@ async function serve(req,res){
   const body=post?await read(req,52*1024*1024):undefined
   const headers=new Headers()
   for(const name of ['origin','content-type','x-scrapbook'])if(req.headers[name])headers.set(name,req.headers[name])
-  const response=await worker.fetch(new Request(url,{headers,method:req.method,body}),{user:user.id,signature:user.display_name,BUCKET:diaryBucket(bucket,user.diary_id)})
+  const response=await worker.fetch(new Request(url,{headers,method:req.method,body}),{user:user.id,signature:user.display_name,partner:state.diary.members.find(m=>m.id!==user.id)?.id,BUCKET:diaryBucket(bucket,user.diary_id)})
   res.writeHead(response.status,Object.fromEntries(response.headers))
   return res.end(Buffer.from(await response.arrayBuffer()))
  }

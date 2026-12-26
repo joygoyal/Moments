@@ -24,3 +24,10 @@ Node 24.x, npm ci --include=dev, npm run build, npm test, npm start. Open http:/
 
 ## Before a broad public launch
 This is a small beta, not an audited production service. No email verification/password recovery, diary exit/transfer, account deletion, automated backups, abuse reporting or storage quota yet. Add those and have authentication/authorization independently reviewed before widespread promotion. Sessions and invitations are hashed, passwords salted and hashed, cookies HttpOnly/SameSite and Secure on Render, POST requests origin checked. Data uses server-side access control, not end-to-end encryption. Rate limiting is in-process, so add durable per-account/per-IP abuse limits for wider scale. The free Render and Neon tiers have limited storage, transfer and availability; photo uploads can consume that budget. Monitor usage, limit access initially and prepare backup/export procedures.
+
+## Shared collection and Thinking of you
+For an update, keep your current service settings and its own existing database. No migration or additional variables are required. Include collection.js, hearts.js and the updated src/ and tests/ files. Run npm ci --include=dev, then npm run build and npm test.
+
+The eight starting decorations remain available. The pair unlocks a sealed letter, cherries, moon, butterfly, tulip, strawberry, teacup and forget-me-nots at 1, 3, 5, 8, 12, 16, 20 and 25 entries. Each entry counts once, including older entries. Swipe the decoration strip horizontally on small screens.
+
+Tap the heart on the cover or in the book header. Each member's latest heart waits for the other person to dismiss it. The visible cover or book checks on opening, when the tab becomes visible and every 20 seconds. There are no external notifications. Sends have a 30-second cooldown.

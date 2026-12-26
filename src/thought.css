@@ -1,0 +1,25 @@
+.thought{z-index:6;position:absolute;font:16px Georgia;color:#4c3727;text-shadow:none}
+.thought.coverHeart{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+.thought .sendHeart{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.coverHeart .sendHeart{background:#fff3da url(/grain.svg);border-radius:24px;padding:6px 18px;box-shadow:0 4px 14px #24100655}
+.sendHeart b{color:#a73947;font:27px Georgia;transition:transform .25s}
+.sendHeart:hover b{transform:scale(1.16)}
+.thought.inside{right:42px;top:0;width:44px;height:44px}
+.inside .sendHeart b{color:#ffe1cc}
+.scrap-top>span{max-width:calc(100% - 175px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heartNote{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(300px,85vw);background:#fff3da url(/grain.svg);padding:14px 36px 14px 15px;border-radius:6px;box-shadow:0 4px 18px #20100755;overflow-wrap:anywhere;text-align:center}
+.inside .heartNote{top:46px;right:-36px;bottom:auto;left:auto;transform:none}
+.heartNote strong{color:#ad4250}
+.heartNote time{display:block;color:#796249;font-size:12px;margin-top:5px}
+.thought .heartNote button{position:absolute;right:0;top:0;color:#704337;font:23px Georgia;width:40px;height:40px}
+@media(prefers-reduced-motion:no-preference){.heartNote{animation:arrive .38s ease-out}@keyframes arrive{from{opacity:0;translate:0 6px}}}
+.tray .progressNote{font-size:13px;color:#774634;display:block;margin:3px auto}
+@media(min-width:951px) and (min-height:651px){.scrap-dialog .tray>div{max-height:47svh;overflow:auto;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:950px),(max-height:650px){.scrap-dialog .tray>div{display:flex;overflow-x:auto;gap:3px;scrollbar-width:thin}.scrap-dialog .tray>div button{flex:0 0 44px;height:44px}.scrap-dialog .tray .progressNote{margin:0;font-size:12px}}
+@media(max-height:480px){.scrap-dialog .tray>div{display:grid;grid-template-columns:1fr 1fr;overflow:auto}.thought.coverHeart{left:10px;transform:none}.coverHeart .sendHeart{font-size:0;gap:0;padding:6px 11px}.coverHeart .heartNote{left:0;transform:none}}
+@media(max-width:700px) and (orientation:portrait){
+ .scrap-dialog.portrait.decorating .tray{max-height:125px;overflow-y:auto}
+ .scrap-dialog.portrait.decorating .tray:has(.remove) small:not(.progressNote){display:none}
+ .scrap-dialog.portrait.decorating .tray>div{margin-bottom:2px}
+}
+.scrap-top>.thought{z-index:12}
