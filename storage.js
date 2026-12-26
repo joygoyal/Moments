@@ -20,6 +20,9 @@ export function openDiary(folder) {
   const remove=db.prepare('DELETE FROM objects WHERE key=?')
   const unpack=row=>row&&{...row,...JSON.parse(row.meta)}
   return {
+    insertOnce(key,value){
+      db.prepare("INSERT OR IGNORE INTO objects(key,etag,meta,body) VALUES(?,?,?,?)").run(key,randomUUID(),'{}',Buffer.from(value))
+    },
     list:({prefix})=>({objects:all.all(prefix+'*').map(unpack)}),
     head:key=>unpack(one.get(key)),get:key=>unpack(full.get(key)),
     async put(key,value,{customMetadata={},httpMetadata={},onlyIf}={}){

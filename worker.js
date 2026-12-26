@@ -17,7 +17,7 @@ export default {async fetch(req,env){
  const user=env.user
  if(!user)return json({error:'Sign in to use the diary.'},401)
  const bucket=env.BUCKET
- if(path==='/api/heart')return hearts(req,bucket,user,env.partner,env.signature||user,json)
+ if(path==='/api/heart')return hearts(req,bucket,user,env.partner,env.signature||user,json,env.notify)
  if(path==='/api/decor'){
    if(req.method==='GET'){
     const rows=[]

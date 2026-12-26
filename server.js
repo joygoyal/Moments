@@ -2,6 +2,7 @@ import http from 'node:http'
 import {readFileSync,createReadStream,statSync,existsSync} from 'node:fs'
 import {join,resolve,extname,sep} from 'node:path'
 import {openAccounts,diaryBucket} from './accounts.js'
+import {createPush,pushRoute} from './push.js'
 import worker from './worker.js'
 import {openDiary} from './storage.js'
 import {openPostgres} from './postgres.js'
@@ -18,7 +19,8 @@ const attempts=new Map()
 let hashing=0
 const ttl=7*86400
 const cookie=(id,age)=>'our_diary='+id+'; HttpOnly; Path=/; SameSite=Lax; Max-Age='+age+(hosted?'; Secure':'')
-const mime={'.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2'}
+const push=await createPush(bucket)
+const mime={'.webmanifest':'application/manifest+json','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2'}
 setInterval(()=>{
  for(const table of [attempts])for(const [key,value] of table)if(value.expires<=Date.now())table.delete(key)
 },60000).unref()
@@ -46,6 +48,7 @@ async function serve(req,res){
  res.setHeader('Referrer-Policy','same-origin')
  res.setHeader('X-Content-Type-Options','nosniff')
  if(!['GET','HEAD','POST'].includes(req.method))return send(405,'Method not allowed')
+ const device=req.headers.cookie?.match(/(?:^|;\s*)heart_device=([a-f0-9-]{36})(?:;|$)/)?.[1]
  const post=req.method==='POST'
  if(url.origin!==base||post&&req.headers.origin!==base)return send(403,'Invalid origin')
  if(path==='/healthz')return send(200,'ok')
@@ -70,13 +73,15 @@ async function serve(req,res){
   try{
    const id=registering?await accounts.register(data):await accounts.authenticate(data.username,data.password)
    if(!id)return json(401,{error:'Incorrect username or password.'})
+   await push.remove(user?.id,device)
    await accounts.logout(token)
    res.setHeader('Set-Cookie',cookie(await accounts.session(id),ttl))
    return json(registering?201:200,await accounts.view(id))
   }finally{hashing--}
  }
  if(post&&path==='/api/auth/logout'){
-  await accounts.logout(token)
+  await push.remove(user?.id,device)
+   await accounts.logout(token)
   res.setHeader('Set-Cookie',cookie('',0))
   res.setHeader('Clear-Site-Data','"cache"')
   return json(200,{ok:true})
@@ -96,11 +101,13 @@ async function serve(req,res){
   if(!user.diary_id)return json(403,{error:'Join a diary first.'})
   const state=await accounts.view(user.id)
   if(state.diary?.members.length!==2||!state.diary.name)return json(403,{error:'Complete your diary setup first.'})
+  if(path==='/api/push')return pushRoute(req,res,user.id,device,push,read,send,hosted)
   if(req.method==='HEAD')return send(405,'Method not allowed')
   const body=post?await read(req,52*1024*1024):undefined
   const headers=new Headers()
   for(const name of ['origin','content-type','x-scrapbook'])if(req.headers[name])headers.set(name,req.headers[name])
-  const response=await worker.fetch(new Request(url,{headers,method:req.method,body}),{user:user.id,signature:user.display_name,partner:state.diary.members.find(m=>m.id!==user.id)?.id,BUCKET:diaryBucket(bucket,user.diary_id)})
+  const partner=state.diary.members.find(m=>m.id!==user.id)?.id
+  const response=await worker.fetch(new Request(url,{headers,method:req.method,body}),{user:user.id,signature:user.display_name,partner,notify:()=>push.notify(partner,base),BUCKET:diaryBucket(bucket,user.diary_id)})
   res.writeHead(response.status,Object.fromEntries(response.headers))
   return res.end(Buffer.from(await response.arrayBuffer()))
  }

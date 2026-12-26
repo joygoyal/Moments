@@ -30,4 +30,18 @@ For an update, keep your current service settings and its own existing database.
 
 The eight starting decorations remain available. The pair unlocks a sealed letter, cherries, moon, butterfly, tulip, strawberry, teacup and forget-me-nots at 1, 3, 5, 8, 12, 16, 20 and 25 entries. Each entry counts once, including older entries. Swipe the decoration strip horizontally on small screens.
 
-Tap the heart on the cover or in the book header. Each member's latest heart waits for the other person to dismiss it. The visible cover or book checks on opening, when the tab becomes visible and every 20 seconds. There are no external notifications. Sends have a 30-second cooldown.
+Tap the heart on the cover or in the book header. Each member's latest heart waits for the other person to dismiss it. The visible cover or book checks on opening, when the tab becomes visible and every 20 seconds. Optional device alerts are available from the bell. Sends have a 30-second cooldown.
+
+## Heart alerts and the living desk
+
+Update the entire project in its own repository, including package-lock.json, push.js, public/ and src/. Keep the existing database and deploy over HTTPS. The first startup generates VAPID keys once in the application object store. Protect the database and its backups. The optional VAPID_SUBJECT can be a contact mailto URL. Otherwise the app uses the Render external URL or site origin. No additional service account is needed.
+
+### Two-device check
+1. Sign in to the same diary as two different members on two devices.
+2. On the receiving device, tap the bell next to Thinking of you on the cover. Allow notifications and look for the red dot. On iPhone, first add the site to the Home Screen and open it there.
+3. Background the diary on that device. Send a heart from the other member. Tap the alert to return to the diary. Opening the diary still shows the latest undismissed heart even if push fails.
+4. Tap the bell again to turn off alerts. Explicit sign-out removes the device registration. Enable the bell again after signing back in.
+
+Delivery depends on the browser, push provider and device permissions. Alerts are generic and contain no member names, photos or notes. The app attempts delivery to up to eight registered devices per member and removes expired endpoints on 404 or 410. Browser alerts are best effort and expire after one hour if undelivered.
+
+The desk uses the viewer's device time with a gradual dawn starting at 05:30 and dusk ending at 19:30. It requests no location. Reduced motion stops flower and petal movement.

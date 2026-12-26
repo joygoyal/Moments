@@ -9,6 +9,9 @@ export async function createPostgresStore(db) {
  const unpack=row=>row&&{...row,...row.meta}
  const first=async(sql,params)=>(await db.query(sql,params)).rows[0]
  return {
+  async insertOnce(key,value){
+   await db.query("INSERT INTO our_diary_objects(key,etag,meta,body) VALUES($1,$2,'{}',$3) ON CONFLICT(key) DO NOTHING",[key,randomUUID(),Buffer.from(value)])
+  },
   async list({prefix}) {
    const {rows}=await db.query('SELECT key,etag,meta FROM our_diary_objects WHERE key LIKE $1 ORDER BY key',[prefix+'%'])
    return {objects:rows.map(unpack)}

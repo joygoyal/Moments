@@ -1,0 +1,15 @@
+{
+  "name": "Gravity",
+  "short_name": "Gravity",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#24483d",
+  "theme_color": "#24483d",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

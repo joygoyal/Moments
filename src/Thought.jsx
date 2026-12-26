@@ -1,3 +1,4 @@
+import Bell from './Bell'
 import React,{useEffect,useState,useRef} from 'react'
 import './thought.css'
 
@@ -19,7 +20,8 @@ export default function Thought({compact=false}){
   check()
   const timer=setInterval(check,20000)
   document.addEventListener('visibilitychange',check)
-  return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',check)}
+  navigator.serviceWorker?.addEventListener('message',check)
+  return ()=>{navigator.serviceWorker?.removeEventListener('message',check);active=false;clearInterval(timer);document.removeEventListener('visibilitychange',check)}
  },[])
  useEffect(()=>{
   if(!message)return
@@ -40,6 +42,7 @@ export default function Thought({compact=false}){
  }
  return <div className={'thought '+(compact?'inside':'coverHeart')}>
   <button disabled={busy} className="sendHeart" onClick={()=>act('send')} aria-label="Send a thinking of you heart" title="Thinking of you"><b aria-hidden="true">♡</b>{!compact&&'Thinking of you'}</button>
+  {!compact&&<Bell/>}
   <div role="status">{message?<div className="heartNote">{message}</div>:heart&&<div className="heartNote" key={heart.id}><strong>♥</strong> {heart.name} is thinking of you
    <time>{new Date(Number(heart.time)).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</time>
    <button disabled={busy} onClick={()=>act('seen')} aria-label="Dismiss heart">×</button>
