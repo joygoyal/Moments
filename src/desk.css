@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{background:#60432e url(/desk.png) center/cover fixed}
+body{background:#60432e url(/desk.webp) center/cover fixed}
 main{min-height:100svh;display:grid;place-items:center;overflow:hidden}
 button{background:none;color:inherit;border:none;font:inherit;padding:0;cursor:pointer}
 .closed{position:relative;width:min(76vw,52svh,490px);aspect-ratio:.735;container-type:inline-size;color:#ebcd91;perspective:1600px;border-radius:3% 5% 5% 3%;background:repeating-linear-gradient(#ebdbb6 0 1px,#baa779 1px 2px);box-shadow:0 5px #122e25,0 9px #20352a,3px 14px 15px #180b04bd,16px 28px 50px #1a0d0459;transform:rotate(-2deg)}
@@ -171,3 +171,16 @@ button{background:none;color:inherit;border:none;font:inherit;padding:0;cursor:p
  .scrap-dialog.portrait .scrap-nav button{font-size:18px}
 }
 .logout{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;z-index:2}.logout button{font:16px Georgia;padding:12px 16px;color:#fff3dc;background:#1e352de8;border-radius:7px}
+
+.autoSign{align-self:center;justify-self:end;font:26px Caveat,cursive;color:#814742}
+.charmGhost{position:fixed;inset:0 auto auto 0;width:clamp(42px,6vw,68px);aspect-ratio:1;display:grid;place-items:center;pointer-events:none;z-index:1000;filter:drop-shadow(2px 5px 4px #45220750)}
+.charmGhost svg{width:100%}
+.tray>div button{touch-action:pan-y;cursor:grab;user-select:none;-webkit-touch-callout:none}
+.tray>div button:active{cursor:grabbing}
+@media(max-width:950px),(max-height:650px){.tray>div button{touch-action:pan-x}}
+@media(max-height:480px){.tray>div button{touch-action:pan-y}}
+@media(prefers-reduced-motion:no-preference){
+ .snap img:not([src]){opacity:0}
+ .snap img.ready{animation:developPhoto .18s ease-out}
+ @keyframes developPhoto{from{opacity:.6}to{opacity:1}}
+}

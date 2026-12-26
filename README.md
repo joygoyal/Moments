@@ -1,6 +1,19 @@
 # Our Diary — shared scrapbook
 A two-person private diary with vintage page folding, photos, handwriting notes, optional decorations, persistent storage and separate sign-in accounts.
 
+## Gravity on Cloudflare Workers
+
+The Worker serves the web interface and proxies private requests to Gravity's existing Render API. Keep Render and its PostgreSQL database running. The API can still take time to wake. No database secrets are needed at Cloudflare.
+
+1. In Workers & Pages, connect the Moments repository, branch `main`, root directory `/`. Use the Worker name `gravity` or change the name in `wrangler.jsonc` to match your Gravity Worker.
+2. Use Node 24.14 or newer within 24.x. Build with `npm ci --include=dev && npm run build`. Deploy with `npx wrangler@4 deploy`.
+3. Confirm that `API_ORIGIN` points to your own Gravity service before deploying. Anyone forking this code must change it to their own backend. Never point it at an unrelated diary.
+4. Sign in on the new domain and enable notifications again if desired. Sessions and notification permissions belong to each origin. Existing accounts and entries remain in the same database.
+
+For a local build check, run the build, then `npm test` and `npx wrangler@4 deploy --dry-run`. Use `npm start` with DATABASE_URL unset for a separate SQLite test diary. Wrangler dev uses the configured API, which defaults to production.
+
+The server signs entries from the authenticated account. The book displays its initial. Nearby photo previews are held in memory, and opening a photo loads the original. Use Decorate to drag from the tray onto an occupied page, or select a decoration and tap the page.
+
 ## Deploy independently on Render
 This archive is a fresh, standalone project. It contains no personal photos, memories, accounts, passwords, or migration code. Do not replace another diary installation with it.
 

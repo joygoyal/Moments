@@ -1,3 +1,4 @@
+import Preview,{preload,loadAlbum} from './Preview'
 import {track} from "./fold"
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import './book.css'
@@ -9,11 +10,12 @@ function Bloom({tint}){
 }
 import {pagesFor,pageContains} from './pages'
 const ornaments=['flower','stars','clip','stamp','heart','goldstar','dots','rose']
+const initial=name=>Array.from(name.trim())[0]?.toUpperCase()
 function Photo({item,zoom,edit,showEdit=true,corner=false}){
  return <div className={corner?'corner-photo':'photo-frame'}>
   <button className="snap settle" onClick={e=>zoom(item,e.currentTarget.querySelector("img"))} aria-label={'Enlarge '+item.alt}>
-   <img draggable="false" src={item.src} alt={item.alt} style={{objectFit:'contain'}}/>
-   <span>{item.title||("— "+item.by)}</span>
+   <Preview key={item.src} draggable="false" src={item.src} alt={item.alt} style={{objectFit:'contain'}}/>
+   <span>{item.title||("— "+initial(item.by))}</span>
    <i aria-hidden="true" className="fastener settle"/>
   </button>
   {showEdit&&<Edit item={item} edit={edit}/>}
@@ -43,6 +45,7 @@ function Leaf({items,index,side,zoom,add,edit}){
 const notes=new Map()
 const cacheKey=item=>item.src+':'+item.revision
 async function readNote(item){
+ if(item.noteText!==undefined)return item.noteText
  const key=cacheKey(item)
  if(!notes.has(key)){
   const res=await fetch('/api/note/'+item.src)
@@ -73,7 +76,7 @@ function Note({item,zoom,edit}){
   {!item.coverPhoto&&<div className="note-edit"><Edit item={item} edit={edit}/></div>}
   <article tabIndex={0} className="writing">
    {item.coverPhoto&&<Photo item={item.coverPhoto} zoom={zoom} edit={edit} corner/>}
-   {body??'Reading…'}<footer>— {item.by}</footer>
+   {body??'Reading…'}<footer>— {initial(item.by)}</footer>
   </article>
  </>
 }
@@ -102,7 +105,7 @@ function Upload({done,back,editing,account}){
  const today=new Date()
  const date=entry?.date||new Date(today-today.getTimezoneOffset()*60000).toISOString().slice(0,10)
  const [note,setNote]=useState('')
- const by=account.name
+ const by=initial(account.name)
  const urls=useRef([])
  useEffect(()=>()=>urls.current.forEach(url=>URL.revokeObjectURL(url)),[])
  useEffect(()=>{
@@ -134,7 +137,7 @@ function Upload({done,back,editing,account}){
   {expired&&<p className="deadline" role="status">This memory is now locked.</p>}
   <fieldset disabled={disabled}>
   <label>Date<input type="date" name="date" required defaultValue={date}/></label>
-  <label>Signed by<input name="by" readOnly value={by}/></label>
+  <span className="autoSign">— {by}</span>
   </fieldset>
   <textarea aria-label="Diary note" name="note" readOnly={disabled} placeholder="What do you want to remember?" maxLength={4000} value={note} onChange={e=>setNote(e.target.value)}/>
   <label>Add photos<input type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={disabled} onChange={e=>{
@@ -155,6 +158,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
  const [intro,setIntro]=useState(!reduce)
  const pages=pagesFor(extra)
  const step=single?1:2,last=Math.floor(pages.length/step)*step
+ useEffect(()=>{if(extra.length)preload(pages,pos,step)},[extra,pos,step])
  useLayoutEffect(()=>{if(pos>last)setPos(last)},[last,pos])
  useLayoutEffect(()=>{
   const dialog=ref.current;dialog.showModal()
@@ -169,8 +173,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
    if(document.hidden)return
    const epoch=++generation.current
    try{
-    const response=await fetch('/api/album',{signal:controller.signal})
-    const rows=await response.json()
+    const rows=await loadAlbum(controller.signal)
     if(!Array.isArray(rows))throw Error()
     if(epoch!==generation.current||turn.current)return
     const hydrated=await hydrateNotes(timed(rows))
@@ -201,7 +204,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
   root.append(ghost)
   ghost.style.margin="0";const dx=paper.right-paper.width/step-parseFloat(ghost.style.left),dy=paper.top+paper.height/2-innerHeight/2
   const end='translate('+dx+'px,'+dy+'px) scale('+paper.width/step/original.offsetWidth+','+paper.height/original.offsetHeight+') rotate(0deg) '
-  const options={duration:900,easing:'cubic-bezier(.38,.04,.23,1)',fill:'both',direction:reverse?'reverse':'normal'}
+  const options={duration:720,easing:'cubic-bezier(.38,.04,.23,1)',fill:'both',direction:reverse?'reverse':'normal'}
   const anim=ghost.animate([{transform:'translate(0,0) scale(1,1) rotate(-2deg) perspective(2000px) rotateY(0deg)'},{transform:end+'perspective(2000px) rotateY(-9deg)',offset:.29},{transform:end+'perspective(2000px) rotateY(-179deg)'}],options)
   const paperAnim=journal.animate([{opacity:0,clipPath:'inset(0 '+(single?'0':'0')+' 0 '+(single?'0':'50%')+')'},{opacity:1,clipPath:'inset(0 0 0 '+(single?'0':'50%')+')',offset:.47},{opacity:1,clipPath:'inset(0 0 0 0)'}],options)
   root.querySelectorAll('.scrap-top,.scrap-nav').forEach(el=>el.animate([{opacity:0},{opacity:0,offset:.54},{opacity:1}],{...options,fill:'none'}))
@@ -210,7 +213,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
  useLayoutEffect(()=>{binding(false)},[])
  function enlarge(item,img){
   if(decor.active)return
-  source.current=img.getBoundingClientRect();setZoom(item)
+  source.current=img.getBoundingClientRect();setZoom({...item,preview:img.currentSrc||item.src,ratio:img.naturalWidth/Math.max(1,img.naturalHeight)})
  }
  function zoomMotion(back){
   if(reduce){if(back)setZoom(null);return}
@@ -224,12 +227,20 @@ export default function MemoryBook({onClose,reduce,diary,account}){
   }
   const s=source.current,t=img.getBoundingClientRect()
   const transform='translate('+(s.left+s.width/2-t.left-t.width/2)+'px,'+(s.top+s.height/2-t.top-t.height/2)+'px) scale('+Math.min(s.width/t.width,s.height/t.height)+')'
-  const opt={duration:410,easing:'cubic-bezier(.35,.02,.2,1)',fill:'both'}
+  const opt={duration:320,easing:'cubic-bezier(.35,.02,.2,1)',fill:'both'}
   img.motion=[
    img.animate([{transform,opacity:.55},{transform:'none',opacity:1}],opt),
    img.parentElement.animate([{backgroundColor:'transparent'},{backgroundColor:'#170f0be8'}],opt)
   ]
  }
+ useEffect(()=>{
+  if(!zoom||zoom.src===zoom.preview)return
+  let active=true
+  const full=new Image()
+  full.src=zoom.src
+  full.decode().then(()=>{if(active&&view.current)view.current.src=zoom.src}).catch(()=>{})
+  return ()=>{active=false}
+ },[zoom])
  useLayoutEffect(()=>{if(zoom)zoomMotion(false)},[zoom])
  function paint(now){
   const d=turn.current
@@ -329,7 +340,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
  </div>
  <nav className="scrap-nav" aria-label="Memory pages"><button onClick={()=>go(pos-step)} disabled={pos===0||!!flip||intro}>Previous</button><span aria-live="polite">{Math.floor(pos/step)+1} / {last/step+1}</span><button onClick={()=>go(pos+step)} disabled={pos>=last||!!flip||intro}>Next</button><button disabled={intro||!!flip} onClick={()=>decor.toggle(!decor.active)}>{decor.active?"Done":"Decorate"}</button><button onClick={()=>{decor.toggle(false);setAdding(true)}} disabled={!!flip||intro}>+ New entry</button></nav>
  {decor.active&&<Tray d={decor} count={new Set(extra.map(item=>item.entry)).size}/>}
- {zoom&&<button className="photoView" onClick={close} aria-label="Back to scrapbook" autoFocus><img ref={view} src={zoom.src} alt={zoom.alt}/><span>×</span></button>}
+ {zoom&&<button className="photoView" onClick={close} aria-label="Back to scrapbook" autoFocus><img ref={view} src={zoom.preview} style={zoom.ratio?{width:"min(93vw, "+(88*zoom.ratio)+"svh)",aspectRatio:zoom.ratio}:undefined} alt={zoom.alt}/><span>×</span></button>}
  {error&&<div className="scrap-error">Diary offline. Retrying…</div>}
  </>}
  </dialog></Decor.Provider>

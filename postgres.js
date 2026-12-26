@@ -12,8 +12,8 @@ export async function createPostgresStore(db) {
   async insertOnce(key,value){
    await db.query("INSERT INTO our_diary_objects(key,etag,meta,body) VALUES($1,$2,'{}',$3) ON CONFLICT(key) DO NOTHING",[key,randomUUID(),Buffer.from(value)])
   },
-  async list({prefix}) {
-   const {rows}=await db.query('SELECT key,etag,meta FROM our_diary_objects WHERE key LIKE $1 ORDER BY key',[prefix+'%'])
+  async list({prefix,includeBody}) {
+   const {rows}=await db.query(includeBody?'SELECT key,etag,meta,body FROM our_diary_objects WHERE key LIKE $1 ORDER BY key':'SELECT key,etag,meta FROM our_diary_objects WHERE key LIKE $1 ORDER BY key',[prefix+'%'])
    return {objects:rows.map(unpack)}
   },
   async head(key){return unpack(await first('SELECT key,etag,meta FROM our_diary_objects WHERE key=$1',[key]))},

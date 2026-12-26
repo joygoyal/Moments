@@ -30,7 +30,7 @@ export function track(node,dir){
  }
  function glide(start,end,velocity,done){
   const distance=end-start
-  const duration=Math.min(800,Math.max(175,780*Math.sqrt(Math.abs(distance))))
+  const duration=Math.min(800,Math.max(175,600*Math.sqrt(Math.abs(distance))))
   const tangent=distance?Math.max(0,Math.min(2.4,velocity*duration/distance)):0
   let startTime
   function render(now){

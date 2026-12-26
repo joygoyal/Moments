@@ -13,6 +13,7 @@ export function openDiary(folder) {
       key TEXT PRIMARY KEY, etag TEXT NOT NULL, meta TEXT NOT NULL, body BLOB NOT NULL
     )`)
   const all=db.prepare('SELECT key,etag,meta FROM objects WHERE key GLOB ? ORDER BY key')
+  const entries=db.prepare('SELECT key,etag,meta,body FROM objects WHERE key GLOB ? ORDER BY key')
   const one=db.prepare('SELECT key,etag,meta FROM objects WHERE key=?')
   const full=db.prepare('SELECT * FROM objects WHERE key=?')
   const put=db.prepare('INSERT OR REPLACE INTO objects(key,etag,meta,body) VALUES(?,?,?,?)')
@@ -23,7 +24,7 @@ export function openDiary(folder) {
     insertOnce(key,value){
       db.prepare("INSERT OR IGNORE INTO objects(key,etag,meta,body) VALUES(?,?,?,?)").run(key,randomUUID(),'{}',Buffer.from(value))
     },
-    list:({prefix})=>({objects:all.all(prefix+'*').map(unpack)}),
+    list:({prefix,includeBody})=>({objects:(includeBody?entries:all).all(prefix+'*').map(unpack)}),
     head:key=>unpack(one.get(key)),get:key=>unpack(full.get(key)),
     async put(key,value,{customMetadata={},httpMetadata={},onlyIf}={}){
       const etag=randomUUID(), meta=JSON.stringify({customMetadata,httpMetadata})

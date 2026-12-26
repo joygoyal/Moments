@@ -8,3 +8,7 @@ data/
 *.sqlite*
 *.db*
 *.log
+
+.wrangler/
+.dev.vars*
+public/desk.webp

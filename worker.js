@@ -1,3 +1,4 @@
+import {preview} from './previews.js'
 import {hearts} from './hearts.js'
 import {collection,unlocked} from './collection.js'
 const windowMs=300000
@@ -58,8 +59,12 @@ export default {async fetch(req,env){
    const items=[]
    let cursor
    do{
-     const res=await bucket.list({prefix:'entries/',cursor,include:['customMetadata']})
-     for(const obj of res.objects)items.push(...entryRows(obj.key.slice(8),obj.customMetadata,user))
+     const res=await bucket.list({prefix:'entries/',includeBody:true,cursor,include:['customMetadata']})
+     for(const obj of res.objects){
+      const rows=entryRows(obj.key.slice(8),obj.customMetadata,user)
+      if(rows[0]?.note&&obj.body instanceof Uint8Array)rows[0].noteText=new TextDecoder().decode(obj.body)
+      items.push(...rows)
+     }
      cursor=res.truncated?res.cursor:undefined
    }while(cursor)
    return json(items)
@@ -104,9 +109,10 @@ export default {async fetch(req,env){
     if(!committed)await Promise.allSettled(added.map(id=>bucket.delete(pathFor(id))))
    }
  }
- if(req.method==='GET'&&/^\/api\/(photo|note)\/[0-9]+-[0-9a-f-]+$/.test(path)){
+ if(req.method==='GET'&&/^\/api\/(photo|preview|note)\/[0-9]+-[0-9a-f-]+$/.test(path)){
    const note=path.startsWith('/api/note/')
-   const obj=await bucket.get((note?'entries/':'photos/')+path.split('/').pop())
+   const key=(note?'entries/':'photos/')+path.split('/').pop()
+   const obj=path.startsWith('/api/preview/')?await preview(bucket,key):await bucket.get(key)
    if(obj)return new Response(obj.body,{headers:{...headers,'content-type':note?'text/plain;charset=utf-8':obj.httpMetadata.contentType}})
  }
  return json({},404)

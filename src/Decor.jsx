@@ -59,22 +59,65 @@ export function useDecor(){
  return {rows,active,toggle,kind,pick,selected,select,save,status,say}
 }
 export function Tray({d,count}){
+ const drag=useRef(null),suppress=useRef(false)
+ function clear(){
+  const m=drag.current
+  if(m?.frame)cancelAnimationFrame(m.frame)
+  m?.ghost?.remove()
+  drag.current=null
+ }
+ useEffect(()=>clear,[])
+ function start(e,kind){
+  if(!e.isPrimary||e.button!==0||drag.current)return
+  suppress.current=false
+  e.currentTarget.setPointerCapture(e.pointerId)
+  drag.current={id:e.pointerId,kind,x:e.clientX,y:e.clientY}
+ }
+ function move(e){
+  const m=drag.current
+  if(!m||m.id!==e.pointerId)return
+  if(!m.ghost){
+   if(Math.hypot(e.clientX-m.x,e.clientY-m.y)<6)return
+   suppress.current=true
+   m.ghost=document.createElement('div')
+   m.ghost.className='charmGhost'
+   m.ghost.setAttribute('aria-hidden','true')
+   m.ghost.append(e.currentTarget.firstElementChild.cloneNode(true))
+   e.currentTarget.closest('dialog').append(m.ghost)
+  }
+  m.x=e.clientX;m.y=e.clientY
+  if(!m.frame)m.frame=requestAnimationFrame(()=>{
+   m.frame=0
+   m.ghost.style.transform='translate3d('+m.x+'px,'+m.y+'px,0) translate(-50%,-50%) rotate(-9deg)'
+  })
+ }
+ function drop(e){
+  const m=drag.current
+  if(!m||m.id!==e.pointerId)return
+  clear()
+  if(!m.ghost||e.type!=='pointerup')return
+  const layer=document.elementFromPoint(e.clientX,e.clientY)?.closest('.stickers.edit')
+  if(!layer)return
+  d.pick(m.kind)
+  d.save({id:crypto.randomUUID(),page:layer.dataset.page,kind:m.kind,...point(e,layer)})
+ }
  const available=unlocked(count),next=collection[available]
  const current=d.rows.find(r=>r.id===d.selected)
  return <aside className="tray" aria-label="Decorations">
  <header>Decorate<button onClick={()=>d.toggle(false)} aria-label="Close decorations">×</button></header>
- <div>{labels.slice(0,available).map((name,i)=><button key={name} title={name} aria-label={name} aria-pressed={d.kind===i&&!current} onClick={()=>{d.pick(i);d.select(null)}}><Charm kind={i}/></button>)}</div>
+ <div>{labels.slice(0,available).map((name,i)=><button key={name} title={name} aria-label={name} aria-pressed={d.kind===i&&!current} onPointerDown={e=>start(e,i)} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop}
+ onClick={e=>{if(e.detail&&suppress.current)return;d.pick(i);d.select(null)}}><Charm kind={i}/></button>)}</div>
  <small className="progressNote">{next?next[0]+' in '+(next[1]-count)+' more '+(next[1]-count===1?'entry':'entries'):'All 16 collected'}</small>
- <small>Tap a page to place. Drag to move.</small>
+ <small>Drag onto a page or tap to place.</small>
  {current&&<button className="remove" onClick={()=>d.save(current,true)}>Remove</button>}
  <output>{d.status}</output></aside>
 }
-export function Layer({page,aliases=[]}){
- const d=React.useContext(Decor),motion=useRef()
- function point(e){
-  const b=e.currentTarget.getBoundingClientRect()
+ function point(e,layer=e.currentTarget){
+  const b=layer.getBoundingClientRect()
   return {x:Math.min(93,Math.max(7,100*(e.clientX-b.left)/b.width)),y:Math.min(94,Math.max(6,100*(e.clientY-b.top)/b.height))}
  }
+export function Layer({page,aliases=[]}){
+ const d=React.useContext(Decor),motion=useRef()
  function down(e){
   if(!d.active||!e.isPrimary||e.button!==0)return
   e.stopPropagation()
@@ -96,6 +139,6 @@ export function Layer({page,aliases=[]}){
   if(m.piece&&e.type==='pointercancel'){Object.assign(m.target.style,{left:m.piece.x+'%',top:m.piece.y+'%'});return}
   if(e.type==='pointerup')d.save({...(m.piece||{id:crypto.randomUUID(),page,kind:d.kind}),...point(e)})
  }
- return <div className={'stickers'+(d.active?' edit':'')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+ return <div data-page={page} className={'stickers'+(d.active?' edit':'')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
  {d.rows.filter(r=>r.page===page||aliases.includes(r.page)).map(r=><span key={r.id} data-piece={r.id} className={d.active&&r.id===d.selected?'chosen':''} style={{left:r.x+'%',top:r.y+'%'}}><Charm kind={r.kind}/></span>)}</div>
 }

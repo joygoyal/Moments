@@ -1,3 +1,4 @@
+import {prepareCover} from './Preview'
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import '@fontsource/caveat/latin-500.css'
@@ -82,6 +83,7 @@ function Setup({state,invitation,setInvitation,update,logout,rename=false,onBack
  </AccountCard>
 }
 function Home({state,logout,rename}){
+ useEffect(prepareCover,[state.account.id,state.diary.id])
  const [open,setOpen]=useState(false),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
  const {diary,account}=state
  return <main>

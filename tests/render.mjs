@@ -66,6 +66,12 @@ try{
  const photo=readFileSync('public/desk.png');f.set('photo',new Blob([photo]),'photo.png')
  const r=await call('/api/album',a,f); assert.equal(r.status,201,await r.clone().text())
  const [item,image]=await r.json();assert.equal(item.by,'Alice')
+ const previewPath=image.src.replace('/photo/','/preview/')
+ const small=await call(previewPath,b)
+ assert.equal(small.headers.get('content-type'),'image/webp')
+ assert.ok((await small.arrayBuffer()).byteLength<photo.length)
+ assert.equal((await call(previewPath,c)).status,404)
+ assert.equal((await (await call('/api/album',b)).json())[0].noteText,'New private note')
  assert.equal(await(await call('/api/note/'+item.src,b)).text(),'New private note')
  for(const other of [c,d]){
   assert.equal((await call(image.src,other)).status,404)
