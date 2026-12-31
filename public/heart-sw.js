@@ -1,8 +1,9 @@
 // No fetch handler or private diary cache.
 self.addEventListener('push',event=>{
- event.waitUntil(self.registration.showNotification('Thinking of you ♥',{
-  body:'Someone sent you a heart. Open your diary to see it.',
-  tag:'diary-heart',icon:'/app-icon.png'
+ const entry=event.data?.json()?.type==='entry'
+ event.waitUntil(self.registration.showNotification(entry?'A new diary entry':'Thinking of you ♥',{
+  body:entry?'Your partner added a memory. Tap to read it.':'Someone sent you a heart. Open your diary to see it.',
+  tag:entry?'diary-entry-'+crypto.randomUUID():'diary-heart',icon:'/app-icon.png'
  }))
 })
 self.addEventListener('notificationclick',event=>{

@@ -29,7 +29,7 @@ export function pagesFor(items){
  for(const entry of entries.values()){
   const note=entry.find(item=>item.note),photos=entry.filter(item=>!item.note)
   if(note&&!photos.length){flush();pages.push([note]);continue}
-  if(note&&!isShortMemory(note.noteText)){
+  if(note&&(photos[0].caption||!isShortMemory(note.noteText))){
    flush();pages.push([{...note,coverPhoto:photos[0]}])
    photos.forEach(photoPage)
   }else{

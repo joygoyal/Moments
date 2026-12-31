@@ -8,7 +8,7 @@ const attachments=meta=>meta.photos?JSON.parse(meta.photos):Array.from({length:N
 const entryRows=(entry,meta,user)=>{
  const {by,date,revision}=meta
  const info={entry,by,date,revision,remaining:editable(meta,user)?Math.max(0,Number(meta.published)+windowMs-Date.now()):0}
- return [...(meta.note==='yes'?[{...info,src:entry,note:true}]:[]),...attachments(meta).map(id=>({...info,photo:id,src:'/api/photo/'+entry+'-'+id,alt:'Photo from '+date,caption:'♡'}))]
+ return [...(meta.note==='yes'?[{...info,src:entry,note:true}]:[]),...attachments(meta).map(id=>({...info,photo:id,src:'/api/photo/'+entry+'-'+id,alt:'Photo from '+date,caption:meta.captions?.[id]||''}))]
 }
 const entryPattern=/^\d{13}-[a-f0-9-]{36}$/
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff'}
@@ -73,8 +73,11 @@ export default {async fetch(req,env){
    if(req.headers.get('origin')!==url.origin||req.headers.get('x-scrapbook')!=='1')return json({},403)
    if(Number(req.headers.get('content-length'))>52*1024*1024)return json({error:'Choose fewer photos at once.'},413)
    const data=await req.formData(),date=data.get('date'),by=env.signature,note=String(data.get('note')||'').trim(),files=data.getAll('photo')
-   const editing=data.has('entry'),key=editing?data.get('entry'):Date.now()+'-'+crypto.randomUUID()
+   const editing=data.has('entry')
+   const draft=data.get('draft')
+   const key=editing?data.get('entry'):(draft??(Date.now()+'-'+crypto.randomUUID()))
    if(typeof key!=='string'||!entryPattern.test(key))return json({},400)
+   if(!editing&&draft&&await bucket.head('entries/'+key))return json({exists:true},409)
    const previous=editing?await bucket.head('entries/'+key):null
    const meta=previous?.customMetadata
    if(editing&&!editable(meta,user))return locked()
@@ -82,6 +85,9 @@ export default {async fetch(req,env){
    const keep=data.getAll('keep'),original=editing?attachments(meta):[]
    if(keep.some(id=>!original.includes(id))||new Set(keep).size!==keep.length)return json({},400)
    if((typeof by!=='string'||by.length<1||by.length>40)||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||note.length>4000||files.length+keep.length>8||(!note&&!files.length&&!keep.length))return json({error:'Check your entry and date.'},400)
+   const captions=data.getAll('caption')
+   if((captions.length&&captions.length!==keep.length+files.length)||captions.some(c=>typeof c!=='string'||c.length>100))
+    return json({error:'Use up to 100 characters per caption.'},400)
    const types=[]
    for(const f of files){
     if(!f.size||f.size>12582912)return json({error:'Choose photos up to 12 MB each.'},413)
@@ -99,10 +105,15 @@ export default {async fetch(req,env){
      added.push(id)
     }
     const next={date,by,owner:user,revision:crypto.randomUUID(),published:meta?.published||String(Date.now()),note:note?'yes':'no',photos:JSON.stringify([...keep,...added])}
+    next.captions=Object.fromEntries([...keep,...added].map((id,i)=>[id,captions[i]?.trim()??meta?.captions?.[id]??'']))
     if(editing&&!editable(meta,user))return locked()
-    const result=await bucket.put('entries/'+key,note||' ',{customMetadata:next,...(editing?{onlyIf:{etagMatches:previous.etag}}:{})})
+    const result=await bucket.put('entries/'+key,note||' ',{customMetadata:next,createOnly:!editing,...(editing?{onlyIf:{etagMatches:previous.etag}}:{})})
+    if(!result&&!editing)return json({exists:true},409)
     if(!result)return editing&&!editable(meta,user)?locked():json({error:'This entry changed. Reopen it to edit.'},409)
     committed=true
+    if(!editing&&env.partner&&env.notify){
+     Promise.resolve().then(()=>env.notify('entry')).catch(()=>console.warn('Entry alert unavailable'))
+    }
     await Promise.allSettled(original.filter(id=>!keep.includes(id)).map(id=>bucket.delete(pathFor(id))))
     return json(entryRows(key,next,user),editing?200:201)
    }finally{

@@ -71,14 +71,6 @@ button{background:none;color:inherit;border:none;font:inherit;padding:0;cursor:p
 }
 @media(max-width:670px){.scrap-dialog .scrap-nav{gap:2px;justify-content:space-between;font-size:17px}.scrap-dialog .scrap-nav button{padding:0 4px}.scrap-nav span{font-size:13px}}
 @media(max-height:480px){.scrap-dialog.decorating{right:135px;bottom:0;width:min(calc(100vw - 160px),calc((100svh - 105px)*1.57))}.tray{position:absolute;top:0;bottom:auto;left:calc(100% + 6px);width:125px;transform:none;max-height:94svh;overflow:auto}.tray>div{grid-template-columns:1fr 1fr}}
-.turn-sheet{transform-style:flat;will-change:auto;isolation:isolate}
-.turn-sheet .sheet-front,.turn-sheet .sheet-back{transform-origin:center;will-change:clip-path,transform;backface-visibility:visible}
-.turn-sheet .sheet-back{transform:none;box-shadow:0 5px 12px #39291a45}
-.turn-sheet .sheet-front:after,.turn-sheet .sheet-back:after{display:none}
-.crease{pointer-events:none;position:absolute;inset:0;will-change:transform,opacity;background:linear-gradient(90deg,transparent 34%,#8758221a 42%,#fff9e7a6 48%,#6d451a66 50%,#452b1540 52%,transparent 61%)}
-.behind .crease{background:linear-gradient(-90deg,transparent 34%,#8758221a 42%,#fff9e7a6 48%,#6d451a66 50%,#452b1540 52%,transparent 61%)}
-.portrait .turn-sheet .sheet-back{visibility:visible;background:#f7eedb url(/grain.svg)}
-.portrait .turn-sheet.behind .sheet-back{background:#f7eedb url(/grain.svg)}
 @media(prefers-reduced-motion:no-preference){
  .scrap-dialog{transition:width .32s ease,right .32s ease,bottom .32s ease}
  .tray,.scrap-form{animation:setDown .3s ease-out}
@@ -184,3 +176,18 @@ button{background:none;color:inherit;border:none;font:inherit;padding:0;cursor:p
  .snap img.ready{animation:developPhoto .18s ease-out}
  @keyframes developPhoto{from{opacity:.6}to{opacity:1}}
 }
+.scrap-form .thumbs{grid-template-columns:1fr;margin-top:12px;gap:12px}
+.captionRow{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:12px}
+.captionRow input{margin:0}
+.snap span{overflow:hidden;text-overflow:ellipsis}
+.scrap-form .photoPicker{position:relative;display:block;background:#e4e9db;color:#24483d;text-align:center;padding:10px;margin:12px 0;border-radius:5px;cursor:pointer;font:700 21px Caveat}
+.photoPicker:focus-within{outline:2px dashed #24483d}
+.scrap-form .photoPicker input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+
+.savedNote summary{cursor:pointer;margin-top:8px}
+
+.snap span,.autoSign{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.snap span{flex-shrink:0}
+.autoSign{min-width:0;max-width:45%}
+.scrap-form .thumbs{grid-template-columns:minmax(0,1fr)}
+.captionRow label{min-width:0}

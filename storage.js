@@ -17,6 +17,7 @@ export function openDiary(folder) {
   const one=db.prepare('SELECT key,etag,meta FROM objects WHERE key=?')
   const full=db.prepare('SELECT * FROM objects WHERE key=?')
   const put=db.prepare('INSERT OR REPLACE INTO objects(key,etag,meta,body) VALUES(?,?,?,?)')
+  const create=db.prepare('INSERT OR IGNORE INTO objects(key,etag,meta,body) VALUES(?,?,?,?)')
   const change=db.prepare('UPDATE objects SET etag=?,meta=?,body=? WHERE key=? AND etag=?')
   const remove=db.prepare('DELETE FROM objects WHERE key=?')
   const unpack=row=>row&&{...row,...JSON.parse(row.meta)}
@@ -26,10 +27,10 @@ export function openDiary(folder) {
     },
     list:({prefix,includeBody})=>({objects:(includeBody?entries:all).all(prefix+'*').map(unpack)}),
     head:key=>unpack(one.get(key)),get:key=>unpack(full.get(key)),
-    async put(key,value,{customMetadata={},httpMetadata={},onlyIf}={}){
+    async put(key,value,{customMetadata={},httpMetadata={},onlyIf,createOnly}={}){
       const etag=randomUUID(), meta=JSON.stringify({customMetadata,httpMetadata})
       const data=Buffer.from(value)
-      const result=onlyIf?change.run(etag,meta,data,key,onlyIf.etagMatches):put.run(key,etag,meta,data)
+      const result=onlyIf?change.run(etag,meta,data,key,onlyIf.etagMatches):(createOnly?create:put).run(key,etag,meta,data)
       return result.changes?{etag}:null
     },
     async delete(key){remove.run(key)},

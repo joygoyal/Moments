@@ -39,7 +39,7 @@ export async function createPush(bucket,send=webpush.sendNotification.bind(webpu
   await bucket.put(path(user,device),JSON.stringify(sub))
   return device
  }
- async function notify(partner,origin){
+ async function notify(partner,origin,type='heart'){
   const devices=(await bucket.list({prefix:'devices/'+partner+'/'})).objects
   await Promise.allSettled(devices.map(async({key})=>{
    const row=await bucket.get(key)
@@ -47,7 +47,7 @@ export async function createPush(bucket,send=webpush.sendNotification.bind(webpu
    const sub=cleanSubscription(JSON.parse(Buffer.from(row.body).toString()))
    if(!sub)return
    try{
-    await send(sub,JSON.stringify({type:'heart'}),{TTL:3600,timeout:5000,urgency:'high',topic:'diary-heart',
+    await send(sub,JSON.stringify({type}),{TTL:3600,timeout:5000,urgency:'high',...(type==='heart'?{topic:'diary-heart'}:{}),
      vapidDetails:{...keys,subject:process.env.VAPID_SUBJECT||process.env.RENDER_EXTERNAL_URL||origin}})
    }catch(e){
     if([404,410].includes(e.statusCode)){

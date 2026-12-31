@@ -18,9 +18,11 @@ export async function createPostgresStore(db) {
   },
   async head(key){return unpack(await first('SELECT key,etag,meta FROM our_diary_objects WHERE key=$1',[key]))},
   async get(key){return unpack(await first('SELECT key,etag,meta,body FROM our_diary_objects WHERE key=$1',[key]))},
-  async put(key,value,{customMetadata={},httpMetadata={},onlyIf}={}){
+  async put(key,value,{customMetadata={},httpMetadata={},onlyIf,createOnly}={}){
    const etag=randomUUID(),meta=JSON.stringify({customMetadata,httpMetadata}),body=Buffer.from(value)
    const params=[key,etag,meta,body]
+   if(createOnly)return first(`INSERT INTO our_diary_objects(key,etag,meta,body)
+     VALUES($1,$2,$3,$4) ON CONFLICT(key) DO NOTHING RETURNING etag`,params)
    const result=onlyIf?await db.query(`UPDATE our_diary_objects SET etag=$2,meta=$3,body=$4
     WHERE key=$1 AND etag=$5 AND
     (meta->'customMetadata'->>'published')::bigint + 300000 > (extract(epoch from clock_timestamp()) * 1000)

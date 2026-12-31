@@ -1,4 +1,5 @@
-import Preview,{preload,loadAlbum} from './Preview'
+import {collectPreviews,sendEntry,findSaved} from './save'
+import Preview,{preload,loadAlbum,makePreview,seed} from './Preview'
 import {track} from "./fold"
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import './book.css'
@@ -15,7 +16,7 @@ function Photo({item,zoom,edit,showEdit=true,corner=false}){
  return <div className={corner?'corner-photo':'photo-frame'}>
   <button className="snap settle" onClick={e=>zoom(item,e.currentTarget.querySelector("img"))} aria-label={'Enlarge '+item.alt}>
    <Preview key={item.src} draggable="false" src={item.src} alt={item.alt} style={{objectFit:'contain'}}/>
-   <span>{item.title||("— "+initial(item.by))}</span>
+   <span dir="auto" title={item.by}>— {item.by}</span>
    <i aria-hidden="true" className="fastener settle"/>
   </button>
   {showEdit&&<Edit item={item} edit={edit}/>}
@@ -105,7 +106,21 @@ function Upload({done,back,editing,account}){
  const today=new Date()
  const date=entry?.date||new Date(today-today.getTimezoneOffset()*60000).toISOString().slice(0,10)
  const [note,setNote]=useState('')
- const by=initial(account.name)
+ const by=account.name
+ const photos=[...kept,...files]
+ const [status,setStatus]=useState('')
+ const attempt=useRef(null),pending=useRef(null)
+ useEffect(()=>()=>attempt.current?.abort(),[])
+ function removePhoto(photo){
+  if(photos.length===1&&!note)setNote(photo.caption||'')
+  if(photo.src)setKept(old=>old.filter(item=>item!==photo))
+  else setFiles(old=>old.filter(item=>item!==photo))
+ }
+ function changeCaption(photo,caption){
+  const update=photo.src?setKept:setFiles
+  update(old=>old.map(item=>item===photo?{...item,caption}:item))
+ }
+
  const urls=useRef([])
  useEffect(()=>()=>urls.current.forEach(url=>URL.revokeObjectURL(url)),[])
  useEffect(()=>{
@@ -117,48 +132,90 @@ function Upload({done,back,editing,account}){
   if(disabled)return
   const data=new FormData(e.currentTarget)
   if(entry){
-   data.append('entry',entry.entry);data.append('revision',entry.revision)
+   data.append('entry',entry.entry);data.append('revision',entry.revision||'')
    kept.forEach(row=>data.append('keep',row.photo))
   }
   if(files.length+kept.length>8||files.reduce((s,f)=>s+f.file.size,0)>50*1024*1024)return setError('Choose up to eight photos, 50 MB of new uploads total.')
   if(files.some(f=>f.file.size>12582912))return setError('Each photo can be up to 12 MB.')
   for(const f of files)data.append('photo',f.file)
-  setBusy(true);setError('')
+  const controller=new AbortController()
+  attempt.current=controller
+  setBusy(true)
+  setStatus('Preparing…')
+  setError('')
   try{
-   const r=await fetch('/api/album',{method:'POST',headers:{'x-scrapbook':'1'},body:data})
-   const rows=await r.json()
-   if(!r.ok||!rows.length)throw Error(rows.error||'Could not save. Please retry.')
+   if(!entry){
+    if(pending.current){
+     setStatus('Checking save…')
+     const saved=await findSaved(pending.current)
+     if(saved.length){
+      done(saved)
+      return
+     }
+    }
+    pending.current??=Date.now()+'-'+crypto.randomUUID()
+    data.append('draft',pending.current)
+   }
+   const previews=await collectPreviews(files)
+   if(controller.signal.aborted)throw Error('Upload stopped. Your draft is here.')
+   setStatus(files.length?'Uploading…':'Saving entry…')
+   const rows=await sendEntry(data,setStatus,controller.signal)
+   if(!rows){
+    const saved=await findSaved(pending.current)
+    if(!saved.length)throw Error('Couldn’t confirm the save. Please retry.')
+    done(saved)
+    return
+   }
    if(note.trim())notes.set(cacheKey(rows[0]),note.trim())
+   rows.filter(row=>row.photo).slice(kept.length).forEach((row,i)=>seed(row.src,previews[i]))
    done(rows)
-  }catch(err){setBusy(false);setError(err instanceof SyntaxError?'Please reopen the hosted diary and sign in.':err.message)}
+  }catch(err){
+   setError(err.name==='TimeoutError'?'Connection timed out. Your draft is here. Please retry.':err.message)
+  }finally{
+   attempt.current=null
+   setBusy(false)
+   setStatus('')
+  }
  }
+ const noteField=<textarea aria-label="Diary note" name="note" readOnly={disabled} placeholder="What do you want to remember?" maxLength={4000} value={note} onChange={e=>setNote(e.target.value)}/>
  return <form className="scrap-form" onSubmit={submit}>
   <h2>{entry?'Edit entry':'A new entry'}</h2>
   {expired&&<p className="deadline" role="status">This memory is now locked.</p>}
   <fieldset disabled={disabled}>
   <label>Date<input type="date" name="date" required defaultValue={date}/></label>
-  <span className="autoSign">— {by}</span>
+
+  <span className="autoSign" dir="auto">— {by}</span>
   </fieldset>
-  <textarea aria-label="Diary note" name="note" readOnly={disabled} placeholder="What do you want to remember?" maxLength={4000} value={note} onChange={e=>setNote(e.target.value)}/>
-  <label>Add photos<input type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={disabled} onChange={e=>{
-   const batch=Array.from(e.target.files,file=>{const url=URL.createObjectURL(file);urls.current.push(url);return {file,url}})
+  {!photos.length?noteField:note&&<details className="savedNote"><summary>Diary note</summary>{noteField}</details>}
+  <label className="photoPicker">{photos.length?"+ Add more photos":"+ Add photos"}<input type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={disabled} onChange={e=>{
+   if(e.target.files.length+kept.length+files.length>8){
+    e.target.value='';setError('Choose up to eight photos.');return
+   }
+   setError('')
+   const batch=Array.from(e.target.files,file=>{const url=URL.createObjectURL(file);urls.current.push(url);return {file,url,preview:makePreview(file)}})
+   if(!entry&&!photos.length&&batch.length&&note.length<=100&&!note.includes('\n')){
+    batch[0].caption=note
+    setNote('')
+   }
    setFiles(old=>old.concat(batch));e.target.value=''
   }}/></label>
-  <div className="thumbs">{[...kept,...files].map((f,i)=><button type="button" disabled={disabled} aria-label={'Remove photo '+(i+1)} key={f.src||f.url} onClick={()=>f.src?setKept(kept.filter(x=>x!==f)):setFiles(files.filter(x=>x!==f))}><img src={f.src||f.url} alt="Preview"/><span>×</span></button>)}</div>
+  <div className="thumbs">{photos.map((f,i)=><div className="captionRow" key={f.src||f.url}><button type="button" disabled={disabled} aria-label={'Remove photo '+(i+1)} onClick={()=>removePhoto(f)}>{f.src?<Preview src={f.src} alt="Preview"/>:<img src={f.url} alt="Preview"/>}<span>×</span></button>
+   <label>{photos.length===1?'Caption':'Photo '+(i+1)}<input name="caption" disabled={disabled} value={f.caption||''} onChange={e=>changeCaption(f,e.target.value)} maxLength={100} placeholder="Write a caption…" autoComplete="off"/></label>
+  </div>)}</div>
   <p>Notes and photos are shared with everyone invited to this diary.</p>
   {error&&<p role="alert">{error}</p>}
-  <div><button type="button" disabled={busy} onClick={back}>Back</button><button disabled={!!disabled||(!note.trim()&&!files.length&&!kept.length)}>{busy?'Saving…':expired?'Locked':entry?'Save changes':'Save entry'}</button></div>
+  <div><button type="button" disabled={busy&&!status} onClick={()=>busy?attempt.current?.abort():back()}>{busy?"Stop":"Back"}</button><button disabled={!!disabled||(!note.trim()&&!files.length&&!kept.length)}>{busy?status:expired?'Locked':entry?'Save changes':'Save entry'}</button></div>
  </form>
 }
 const timed=rows=>rows.map(row=>({...row,until:row.remaining?Date.now()+row.remaining:0}))
 export default function MemoryBook({onClose,reduce,diary,account}){
- const generation=useRef(0),ref=useRef(),drag=useRef(),frame=useRef(),block=useRef(false),land=useRef(false)
+ const generation=useRef(0),ref=useRef(),drag=useRef(),frame=useRef(),block=useRef(false)
  const [single,setSingle]=useState(()=>matchMedia('(max-aspect-ratio: 1/1)').matches)
  const [pos,setPos]=useState(0),[flip,setFlip]=useState(null),[extra,setExtra]=useState([]),[zoom,setZoom]=useState(null),[adding,setAdding]=useState(false),[error,setError]=useState(false)
  const [intro,setIntro]=useState(!reduce)
  const pages=pagesFor(extra)
  const step=single?1:2,last=Math.floor(pages.length/step)*step
- useEffect(()=>{if(extra.length)preload(pages,pos,step)},[extra,pos,step])
+ useEffect(()=>{if(extra.length)preload(pages,pos,step,extra)},[extra,pos,step])
  useLayoutEffect(()=>{if(pos>last)setPos(last)},[last,pos])
  useLayoutEffect(()=>{
   const dialog=ref.current;dialog.showModal()
@@ -183,15 +240,6 @@ export default function MemoryBook({onClose,reduce,diary,account}){
   }
   sync();const poll=setInterval(sync,30000);window.addEventListener("focus",sync);return ()=>{controller.abort();clearInterval(poll);window.removeEventListener("focus",sync)}
  },[])
- useLayoutEffect(()=>{
-  if(!land.current||reduce)return
-  land.current=false
-  ref.current.querySelectorAll('.moment,.scrap-last').forEach((el,i)=>{
-   el.querySelectorAll('.memo,.token').forEach((piece,k)=>{
-    piece.animate([{transform:'none'},{transform:'translateY(-.6cqw) rotate(-.5deg)',offset:.4},{transform:'none'}],{duration:360,delay:i*20+k*20,easing:'ease-in-out'})
-   })
-  })
- },[pos,reduce])
  const decor=useDecor(),turn=useRef(),sheet=useRef(),closing=useRef(false),source=useRef(),view=useRef()
  function binding(reverse){
   if(reduce){if(reverse)onClose();return}
@@ -245,29 +293,31 @@ export default function MemoryBook({onClose,reduce,diary,account}){
  function paint(now){
   const d=turn.current
   if(!d?.track||d.release)return
-  const dt=Math.min(50,Math.max(1,now-d.time))
-  const delta=(d.p-d.drawn)*(1-Math.exp(-dt/32))
+  const dt=Math.max(1,now-d.time)
+  const delta=(d.p-d.drawn)*(1-Math.exp(-dt/20))
   d.velocity=delta/dt
   d.drawn+=delta;d.time=now
   d.track.pose(d.drawn)
-  frame.current=Math.abs(d.p-d.drawn)>.0002?requestAnimationFrame(paint):0
+  frame.current=Math.abs(d.p-d.drawn)>.0004?requestAnimationFrame(paint):0
  }
  useLayoutEffect(()=>{
   if(!flip)return
   const m=turn.current
-  m.track=track(sheet.current,m.to>pos?1:-1)
-  m.time=performance.now();m.drawn=0
-  m.track.pose(0)
+  m.track=track(sheet.current,m.to>pos?1:-1,single,m.corner)
+  m.time=performance.now();m.drawn=m.p||0
+  m.track.pose(m.drawn)
   if(m.release)animateTurn()
   else frame.current=requestAnimationFrame(paint)
+  return ()=>m.cancel?.()
  },[flip])
  function animateTurn(){
   const m=turn.current
   if(!m?.track||m.running)return
   m.running=true
-  m.track.glide(m.drawn,m.commit?1:0,m.velocity||0,()=>{
+  const velocity=performance.now()-m.time<80 ? m.velocity||0 : 0
+  m.cancel=m.track.glide(m.drawn,m.commit?1:0,velocity,()=>{
    if(turn.current!==m)return
-   if(m.commit){land.current=true;setPos(m.to)}
+   if(m.commit)setPos(m.to)
    setFlip(null);turn.current=null
   })
  }
@@ -285,7 +335,9 @@ export default function MemoryBook({onClose,reduce,diary,account}){
  function down(e){
   if(e.target.closest(".editEntry")||decor.active||!e.isPrimary||e.button!==0||flip||intro)return
   block.current=false
-  drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,width:e.currentTarget.clientWidth/step}
+  const bounds=e.currentTarget.getBoundingClientRect()
+  const corner=e.clientY<bounds.top+bounds.height*.45?-1:1
+  drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,width:bounds.width/step,corner}
  }
  function move(e){
   const d=drag.current
@@ -316,7 +368,7 @@ export default function MemoryBook({onClose,reduce,diary,account}){
   setAdding(extra.filter(r=>r.entry===item.entry))
  }
  const finish=result=>{
-  const rows=timed(result).map(row=>row.note?{...row,noteText:notes.get(cacheKey(row))}:row)
+  const rows=timed(result).map(row=>row.note?{...row,noteText:row.noteText??notes.get(cacheKey(row))}:row)
   generation.current++
   const next=extra.filter(r=>r.entry!==rows[0].entry).concat(rows).sort((a,b)=>a.entry.localeCompare(b.entry))
   const i=pagesFor(next).findIndex(page=>pageContains(page,rows[0]))
@@ -326,14 +378,19 @@ export default function MemoryBook({onClose,reduce,diary,account}){
  return <Decor.Provider value={decor}><dialog className={'scrap-dialog'+(single?' portrait':'')+(reduce?" calm":"")+(decor.active?" decorating":"")+(closing.current?" closing":"")} ref={ref} aria-label={diary.name} onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{if(zoom||adding)return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(pos+(e.key==='ArrowLeft'?-step:step))}}} onClick={e=>{if(e.target===ref.current)close()}}>
  {adding?<Upload account={account} editing={Array.isArray(adding)?adding:null} back={()=>setAdding(false)} done={finish}/>:<>
  <div className="scrap-top"><button className="latest" disabled={!!flip||intro||!extra.length} onClick={()=>{const i=pages.findIndex(page=>pageContains(page,extra.at(-1)));if(i>=0&&i-i%step!==pos)go(i-i%step)}}>Latest</button><span className="diary-heading">{diary.name}</span><Thought compact/><button aria-label="Close memory book" onClick={close}>×</button></div>
- <div className={'journal'+(intro?' opening-book':'')+(flip?' turning':'')} onPointerDown={down} onPointerMove={move} onPointerUp={e=>up(e)} onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)} onPointerLeave={e=>{if(drag.current&&!drag.current.dir)drag.current=null}} onClickCapture={e=>{if(flip||intro||(block.current&&!e.target.closest(".editEntry")&&e.detail)){e.stopPropagation();block.current=false}}}>
+ <div className={'journal'+(intro?' opening-book':'')+(flip?' turning':'')} onPointerDown={down} onPointerMove={move} onPointerUp={e=>up(e)} onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>{if(e.target===e.currentTarget)up(e,true)}} onPointerLeave={e=>{if(drag.current&&!drag.current.dir)drag.current=null}} onClickCapture={e=>{if(flip||intro||(block.current&&!e.target.closest(".editEntry")&&e.detail)){e.stopPropagation();block.current=false}}}>
   <div className={'sheets '+(single?'one':forward?'advance':'retreat')}>
    {!single&&leaf(flip&&!forward?flip.to:pos,'left')}
    {leaf(single?(flip?.to??pos):(forward?flip.to:pos)+1,'right')}
-   {flip&&<div className={'turn-sheet '+(forward?'ahead':'behind')} aria-hidden="true" inert={true} ref={sheet}>
-    <div className="sheet-front">{leaf(pos+(single||!forward?0:1),forward?'right':'left')}</div>
-    <div className="sheet-back">{!single&&leaf(flip.to+(forward?0:1),forward?'left':'right')}</div><div className="crease"/>
+   {flip&&<div className={single&&!forward?'turn-sheet from-left':'turn-sheet'} aria-hidden="true" inert={true} ref={sheet}>
+    <div className="fold-mask">
+     <div className="sheet-front">{leaf(single?pos:(forward?pos:flip.to)+1,'right')}</div>
+     <div className="sheet-back">{!single&&leaf(forward?flip.to:pos,'left')}</div>
+     <div className="fold-shadow"/>
+    </div>
+    <div className="fold-light"/>
    </div>}
+
    
   </div>
   <div className="coils" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i}/>)}</div>

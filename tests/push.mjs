@@ -10,11 +10,12 @@ import {hearts} from '../hearts.js'
 const dir=mkdtempSync(join(tmpdir(),'push-test-'))
 const store=openDiary(dir)
 try{
- const delivered=[]
+ const delivered=[],events=[]
  const push=await createPush(store,async(sub,payload,options)=>{
   const req=webpush.generateRequestDetails(sub,payload,options)
   assert.ok(req.headers.Authorization)
   assert.ok(req.body.length)
+  events.push(JSON.parse(payload).type)
   delivered.push(sub.endpoint)
   if(sub.endpoint.endsWith('expired'))throw {statusCode:410}
  })
@@ -33,6 +34,9 @@ try{
  assert.deepEqual(delivered.map(url=>url.split('/').pop()).sort(),['expired','partner'])
  assert.equal(await push.enabled('two',dead),false)
  assert.equal(await push.enabled('two',id),true)
+ await push.notify('two',origin,'entry')
+ assert.deepEqual(events,['heart','heart','entry'])
+ assert.equal(delivered.at(-1),subscription('partner').endpoint)
  await push.remove('two',id)
  assert.equal(await push.enabled('two',id),false)
  console.log('PASS: persistent keys, encrypted push request, partner delivery, opt-out, expired subscriptions')

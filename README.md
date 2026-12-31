@@ -1,6 +1,10 @@
 # Our Diary — shared scrapbook
 A two-person private diary with vintage page folding, photos, handwriting notes, optional decorations, persistent storage and separate sign-in accounts.
 
+## Updating an existing Gravity deployment
+
+Deploy the project to the existing Render service first, then build and deploy the Cloudflare Worker from the same revision. Keep the existing database, API origin and secrets. Captions use the existing entry metadata. Both members can use the cover bell for new entry and heart alerts. Only new entries alert the partner. If a transfer is interrupted, keep the form open and retry to check whether the entry already reached the server.
+
 ## Gravity on Cloudflare Workers
 
 The Worker serves the web interface and proxies private requests to Gravity's existing Render API. Keep Render and its PostgreSQL database running. The API can still take time to wake. No database secrets are needed at Cloudflare.
@@ -12,7 +16,7 @@ The Worker serves the web interface and proxies private requests to Gravity's ex
 
 For a local build check, run the build, then `npm test` and `npx wrangler@4 deploy --dry-run`. Use `npm start` with DATABASE_URL unset for a separate SQLite test diary. Wrangler dev uses the configured API, which defaults to production.
 
-The server signs entries from the authenticated account. The book displays its initial. Nearby photo previews are held in memory, and opening a photo loads the original. Use Decorate to drag from the tray onto an occupied page, or select a decoration and tap the page.
+The server signs entries from the authenticated account. Photos show the author’s display name. Each selected photo can have a caption of up to 100 characters. Nearby photo previews are held in memory, and opening a photo loads the original. Use Decorate to drag from the tray onto an occupied page, or select a decoration and tap the page.
 
 ## Deploy independently on Render
 This archive is a fresh, standalone project. It contains no personal photos, memories, accounts, passwords, or migration code. Do not replace another diary installation with it.
